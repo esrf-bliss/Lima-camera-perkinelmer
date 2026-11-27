@@ -23,9 +23,9 @@
 import PyTango
 import sys
 
-from Lima import Core
+from lima import core
 from Lima import PerkinElmer as PerkinElmerModule
-from Lima.Server import AttrHelper
+from lima.server import AttrHelper
 
 #==================================================================
 #   PerkinElmer Class Description:
@@ -34,16 +34,17 @@ from Lima.Server import AttrHelper
 #==================================================================
 
 
-class PerkinElmer(PyTango.Device_4Impl):
+class PerkinElmer(PyTango.LatestDeviceImpl):
 
 #--------- Add you global variables here --------------------------
-    Core.DEB_CLASS(Core.DebModApplication, 'LimaCCDs')
+    core.DEB_CLASS(core.DebModule.DebModApplication, 'LimaCCDs')
 
 #------------------------------------------------------------------
 #    Device constructor
 #------------------------------------------------------------------
+    @core.DEB_MEMBER_FUNCT
     def __init__(self,cl, name):
-        PyTango.Device_4Impl.__init__(self,cl,name)
+        PyTango.LatestDeviceImpl.__init__(self,cl,name)
         self.init_device()
 
         self.__CorrectionMode = {'NO' : _PerkinElmerIterface.No,
@@ -67,6 +68,7 @@ class PerkinElmer(PyTango.Device_4Impl):
 #------------------------------------------------------------------
 #    Device initialization
 #------------------------------------------------------------------
+    @core.DEB_MEMBER_FUNCT
     def init_device(self):
         self.set_state(PyTango.DevState.ON)
         self.get_device_properties(self.get_device_class())
@@ -92,17 +94,17 @@ class PerkinElmer(PyTango.Device_4Impl):
 #    Description: return a list of authorized values if any
 #    argout: DevVarStringArray   
 #------------------------------------------------------------------
-    @Core.DEB_MEMBER_FUNCT
+    @core.DEB_MEMBER_FUNCT
     def getAttrStringValueList(self, attr_name):
         return AttrHelper.get_attr_string_value_list(self, attr_name)
 
-    @Core.DEB_MEMBER_FUNCT
+    @core.DEB_MEMBER_FUNCT
     def startAcqOffsetImage(self,nbImageNtime) :
         nbImage = int(nbImageNtime[0])
         expTime = nbImageNtime[1]
         _PerkinElmerIterface.startAcqOffsetImage(nbImage,expTime)
 
-    @Core.DEB_MEMBER_FUNCT
+    @core.DEB_MEMBER_FUNCT
     def startAcqGainImage(self,nbImageNtime) :
         nbImage = int(nbImageNtime[0])
         expTime = nbImageNtime[1]
@@ -171,7 +173,7 @@ def get_control(**keys) :
     global _PerkinElmerIterface
     if _PerkinElmerIterface is None:
         _PerkinElmerIterface = PerkinElmerModule.Interface()
-    return Core.CtControl(_PerkinElmerIterface)
+    return core.CtControl(_PerkinElmerIterface)
 
 
 def get_tango_specific_class_n_device() :
