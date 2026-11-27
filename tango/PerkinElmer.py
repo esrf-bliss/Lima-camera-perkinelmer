@@ -1,7 +1,7 @@
 ############################################################################
 # This file is part of LImA, a Library for Image Acquisition
 #
-# Copyright (C) : 2009-2011
+# Copyright (C) : 2009-2026
 # European Synchrotron Radiation Facility
 # BP 220, Grenoble 38043
 # FRANCE
@@ -20,161 +20,110 @@
 # along with this program; if not, see <http://www.gnu.org/licenses/>.
 ############################################################################
 
-import PyTango
-import sys
+import tango
+from tango import AttrWriteType, DevState
+from tango.server import Device, attribute, command, device_property
 
 from lima import core
 from Lima import PerkinElmer as PerkinElmerModule
 from lima.server import AttrHelper
 
-#==================================================================
-#   PerkinElmer Class Description:
-#
-#
-#==================================================================
 
+class PerkinElmer(Device):
 
-class PerkinElmer(PyTango.LatestDeviceImpl):
-
-#--------- Add you global variables here --------------------------
     core.DEB_CLASS(core.DebModule.DebModApplication, 'LimaCCDs')
 
-#------------------------------------------------------------------
-#    Device constructor
-#------------------------------------------------------------------
-    @core.DEB_MEMBER_FUNCT
-    def __init__(self,cl, name):
-        PyTango.LatestDeviceImpl.__init__(self,cl,name)
-        self.init_device()
+    # ------------------------------------------------------------------
+    #    Static properties
+    # ------------------------------------------------------------------
+    _PerkinElmerInterface = None
+    """Reference to Lima PerkinElmer interface binding"""
 
-        self.__CorrectionMode = {'NO' : _PerkinElmerIterface.No,
-                                 'OFFSET ONLY' : _PerkinElmerIterface.OffsetOnly,
-                                 'OFFSET AND GAIN' : _PerkinElmerIterface.OffsetAndGain}
-	
-        self.__KeepFirstImage = {'YES' : True,
-                                 'NO' : False}
-	
-        self.__Attribute2FunctionBase = {'gain': 'Gain',
-                                         'correction_mode': 'CorrectionMode',
-                                         'keep_first_image': 'KeepFirstImage',
-            }
-#------------------------------------------------------------------
-#    Device destructor
-#------------------------------------------------------------------
+    _CorrectionMode = {
+        'NO': PerkinElmerModule.Interface.No,
+        'OFFSET ONLY': PerkinElmerModule.Interface.OffsetOnly,
+        'OFFSET AND GAIN': PerkinElmerModule.Interface.OffsetAndGain,
+    }
+    _KeepFirstImage = {'YES': True, 'NO': False}
+
+    # ------------------------------------------------------------------
+    #    Device initialization
+    # ------------------------------------------------------------------
+    @core.DEB_MEMBER_FUNCT
+    def init_device(self):
+        Device.init_device(self)
+        self.set_state(DevState.ON)
+
     def delete_device(self):
         pass
 
-
-#------------------------------------------------------------------
-#    Device initialization
-#------------------------------------------------------------------
-    @core.DEB_MEMBER_FUNCT
-    def init_device(self):
-        self.set_state(PyTango.DevState.ON)
-        self.get_device_properties(self.get_device_class())
-
-#==================================================================
-#
-#    PerkinElmer read/write attribute methods
-#
-#==================================================================
-
-    def __getattr__(self,name) :
-        return AttrHelper.get_attr_4u(self,name,_PerkinElmerIterface)
-	
-#==================================================================
-#
-#    PerkinElmer command methods
-#
-#==================================================================
-            
-#------------------------------------------------------------------
-#    getAttrStringValueList command:
-#
-#    Description: return a list of authorized values if any
-#    argout: DevVarStringArray   
-#------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    #    Commands
+    # ------------------------------------------------------------------
+    @command(dtype_in=str, dtype_out=(str,))
     @core.DEB_MEMBER_FUNCT
     def getAttrStringValueList(self, attr_name):
         return AttrHelper.get_attr_string_value_list(self, attr_name)
 
+    @command(dtype_in=(float,))
     @core.DEB_MEMBER_FUNCT
-    def startAcqOffsetImage(self,nbImageNtime) :
+    def startAcqOffsetImage(self, nbImageNtime):
         nbImage = int(nbImageNtime[0])
         expTime = nbImageNtime[1]
-        _PerkinElmerIterface.startAcqOffsetImage(nbImage,expTime)
+        self._PerkinElmerInterface.startAcqOffsetImage(nbImage, expTime)
 
+    @command(dtype_in=(float,))
     @core.DEB_MEMBER_FUNCT
-    def startAcqGainImage(self,nbImageNtime) :
+    def startAcqGainImage(self, nbImageNtime):
         nbImage = int(nbImageNtime[0])
         expTime = nbImageNtime[1]
-        _PerkinElmerIterface.startAcqGainImage(nbImage,expTime)
-#==================================================================
-#
-#    PerkinElmerClass class definition
-#
-#==================================================================
-class PerkinElmerClass(PyTango.DeviceClass):
+        self._PerkinElmerInterface.startAcqGainImage(nbImage, expTime)
 
-    #    Class Properties
-    class_property_list = {
-        }
+    # ------------------------------------------------------------------
+    #    Attributes fully dispatched by naming convention
+    # ------------------------------------------------------------------
+    _correction_mode_fget, _correction_mode_fset = AttrHelper.make_fget_fset(
+        "correction_mode", lambda self: self._PerkinElmerInterface, enum=_CorrectionMode
+    )
+    correction_mode = attribute(
+        dtype=str,
+        access=AttrWriteType.READ_WRITE,
+        fget=_correction_mode_fget,
+        fset=_correction_mode_fset,
+    )
 
+    _gain_fget, _gain_fset = AttrHelper.make_fget_fset(
+        "gain", lambda self: self._PerkinElmerInterface
+    )
+    gain = attribute(
+        dtype=int,
+        access=AttrWriteType.READ_WRITE,
+        fget=_gain_fget,
+        fset=_gain_fset,
+    )
 
-    #    Device Properties
-    device_property_list = {
-        }
+    _keep_first_image_fget, _keep_first_image_fset = AttrHelper.make_fget_fset(
+        "keep_first_image", lambda self: self._PerkinElmerInterface, enum=_KeepFirstImage
+    )
+    keep_first_image = attribute(
+        dtype=str,
+        access=AttrWriteType.READ_WRITE,
+        fget=_keep_first_image_fget,
+        fset=_keep_first_image_fset,
+    )
 
-
-    #    Command definitions
-    cmd_list = {
-        'getAttrStringValueList':
-        [[PyTango.DevString, "Attribute name"],
-         [PyTango.DevVarStringArray, "Authorized String value list"]],
-        'startAcqOffsetImage':
-        [[PyTango.DevVarDoubleArray, "nb frames,exposure time"],
-         [PyTango.DevVoid]],
-        'startAcqGainImage':
-        [[PyTango.DevVarDoubleArray, "nb frames,exposure time"],
-         [PyTango.DevVoid]],
-        }
-
-
-    #    Attribute definitions
-    attr_list = {
-        'correction_mode':
-            [[PyTango.DevString,
-            PyTango.SCALAR,
-            PyTango.READ_WRITE]],
-	'gain':
-	[[PyTango.DevLong,
-	  PyTango.SCALAR,
-	  PyTango.READ_WRITE]],
-	'keep_first_image':
-	[[PyTango.DevString,
-	  PyTango.SCALAR,
-	  PyTango.READ_WRITE]],
-        }
-
-
-#------------------------------------------------------------------
-#    PerkinElmerClass Constructor
-#------------------------------------------------------------------
-    def __init__(self, name):
-        PyTango.DeviceClass.__init__(self, name)
-        self.set_type(name)
 
 #----------------------------------------------------------------------------
 # Plugins
 #----------------------------------------------------------------------------
-_PerkinElmerIterface = None
 
-def get_control(**keys) :
-    global _PerkinElmerIterface
-    if _PerkinElmerIterface is None:
-        _PerkinElmerIterface = PerkinElmerModule.Interface()
-    return core.CtControl(_PerkinElmerIterface)
+def get_control(_PerkinElmer=PerkinElmer, _Interface=PerkinElmerModule.Interface, **keys):
+    interface = _PerkinElmer._PerkinElmerInterface
+    if interface is None:
+        interface = _Interface()
+    _PerkinElmer._PerkinElmerInterface = interface
+    return core.CtControl(interface)
 
 
-def get_tango_specific_class_n_device() :
-    return PerkinElmerClass,PerkinElmer
+def get_tango_specific_class_n_device():
+    return PerkinElmer.TangoClassClass, PerkinElmer
