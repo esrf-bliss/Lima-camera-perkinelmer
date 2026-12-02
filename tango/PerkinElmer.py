@@ -25,7 +25,7 @@ from tango import AttrWriteType, DevState
 from tango.server import Device, attribute, command, device_property
 
 from lima import core
-from Lima import PerkinElmer as PerkinElmerModule
+from lima import perkinelmer as PerkinElmerModule
 from lima.server import AttrHelper
 
 
