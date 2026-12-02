@@ -22,8 +22,8 @@ requirements:
     - ninja
     - lima-core
   run:
-    - lima-tango-server 1.10*
-    - lima-camera-perkinelmer
+    - lima-tango-server >=1.13.0
+    - lima-camera-perkinelmer {{ version }}
 
 about:
   home: https://github.com/esrf-bliss/Lima

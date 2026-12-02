@@ -23,5 +23,6 @@ install
 /.cproject
 /.pydevproject
 /.settings
-build/
-tango/build/
+build*
+tango/build*
+pyproject.toml
